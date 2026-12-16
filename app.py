@@ -15,6 +15,7 @@ import streamlit as st
 import config
 from core.rag import indexar_edital, indexar_pasta, perguntar, perguntar_multi
 from services.analisador_edital import analisar_compatibilidade, resumir_edital
+from services.pdf_saida import gerar_pdf_checklist, gerar_pdf_resumo, nome_pdf
 
 st.set_page_config(page_title="BolsaCheck", page_icon="🎓", layout="wide")
 
@@ -273,7 +274,18 @@ def main() -> None:
                 except Exception as e:
                     st.error(f"Falha ao gerar o resumo: {e}")
         if chave in st.session_state:
-            _mostrar_resumo(st.session_state[chave])
+            resumo = st.session_state[chave]
+            _mostrar_resumo(resumo)
+            try:
+                st.download_button(
+                    "📥 Baixar resumo em PDF",
+                    data=gerar_pdf_resumo(resumo, nome_ativo, nivel_resumo),
+                    file_name=nome_pdf("resumo", nome_ativo, nivel_resumo),
+                    mime="application/pdf",
+                    key="dl_resumo",
+                )
+            except Exception as e:
+                st.warning(f"Não foi possível gerar o PDF do resumo: {e}")
 
     # Compatibilidade
     with aba_compat:
@@ -313,6 +325,7 @@ def main() -> None:
                 with st.spinner("Comparando seu perfil com o edital..."):
                     try:
                         st.session_state[chave_c] = analisar_compatibilidade(colecao, perfil)
+                        st.session_state[("compat_nivel", colecao)] = nivel
                     except Exception as e:
                         st.error(f"Falha na análise: {e}")
             else:
@@ -334,6 +347,21 @@ def main() -> None:
         if chave_c in st.session_state:
             st.markdown(f"### Resultado: {Path(nome_ativo).stem}")
             _mostrar_compatibilidade(st.session_state[chave_c])
+            if st.session_state[chave_c].get("itens"):
+                nivel_c = st.session_state.get(("compat_nivel", colecao), "Mestrado")
+                try:
+                    st.download_button(
+                        "📥 Baixar checklist em PDF",
+                        data=gerar_pdf_checklist(
+                            st.session_state[chave_c], nome_ativo, nivel_c,
+                            resumo=st.session_state.get(("resumo", colecao, nivel_c)),
+                        ),
+                        file_name=nome_pdf("checklist", nome_ativo, nivel_c),
+                        mime="application/pdf",
+                        key="dl_checklist",
+                    )
+                except Exception as e:
+                    st.warning(f"Não foi possível gerar o PDF do checklist: {e}")
         if chave_c in st.session_state or chave_todos in st.session_state:
             st.caption("Resultado preliminar: confirme cada requisito no edital oficial.")
 

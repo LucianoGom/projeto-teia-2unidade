@@ -11,6 +11,7 @@ if os.getenv("HF_OFFLINE", "1") == "1":
 BASE_DIR = Path(__file__).resolve().parent
 EDITAIS_DIR = BASE_DIR / "editais"
 CHROMA_DIR = BASE_DIR / "data" / "chroma_db"
+SAIDAS_DIR = BASE_DIR / "saidas"  # arquivos gerados (PDFs, etc.)
 
 # NVIDIA API
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")

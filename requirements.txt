@@ -4,3 +4,4 @@ streamlit
 pymupdf
 chromadb
 sentence-transformers
+reportlab<5
